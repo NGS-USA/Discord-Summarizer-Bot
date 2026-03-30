@@ -11,6 +11,11 @@ const client = new Client({
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
+const CHANNEL_MAP = {
+  'send to snco': '1487946210735292520',
+  'send to jnco': '1487946170889146499',
+};
+
 client.once('ready', () => {
   console.log(`Online as ${client.user.tag}`);
 });
@@ -20,6 +25,16 @@ client.on('messageCreate', async (message) => {
   if (!message.channel.isThread()) return;
   if (!message.mentions.has(client.user)) return;
 
+  const content = message.content.toLowerCase();
+  const matchedKey = Object.keys(CHANNEL_MAP).find(key => content.includes(key));
+
+  if (!matchedKey) {
+    const validCommands = Object.keys(CHANNEL_MAP).map(k => `"${k}"`).join(', ');
+    await message.reply(`Please include a destination. Valid options: ${validCommands}`);
+    return;
+  }
+
+  const targetChannelId = CHANNEL_MAP[matchedKey];
   const thread = message.channel;
 
   try {
@@ -42,7 +57,7 @@ client.on('messageCreate', async (message) => {
 
     const summary = aiResponse.content[0].text;
 
-    const targetChannel = await client.channels.fetch(process.env.TARGET_CHANNEL_ID);
+    const targetChannel = await client.channels.fetch(targetChannelId);
     if (!targetChannel) {
       await message.reply("Couldn't find the target channel.");
       return;
