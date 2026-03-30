@@ -40,11 +40,11 @@ client.on('messageCreate', async (message) => {
   try {
     const starterMessage = await thread.fetchStarterMessage();
     if (!starterMessage) {
-      await message.reply("Couldn't find the original post.");
+      await thread.send('Failed to retrieve the original post. No summary was sent.');
       return;
     }
 
-    await message.reply('Summarizing...');
+    await thread.send('Summarizing and sending — one moment...');
 
     const aiResponse = await anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
@@ -59,7 +59,7 @@ client.on('messageCreate', async (message) => {
 
     const targetChannel = await client.channels.fetch(targetChannelId);
     if (!targetChannel) {
-      await message.reply("Couldn't find the target channel.");
+      await thread.send('Failed to find the target channel. Please check the channel ID in the bot config.');
       return;
     }
 
@@ -73,11 +73,11 @@ client.on('messageCreate', async (message) => {
       `**Summary of [${thread.name}](${starterMessage.url})**\n\n${summary}`
     );
 
-    await message.reply(`Done! Summary posted in <#${newThread.id}>`);
+    await thread.send(`Summary successfully posted to <#${newThread.id}>.`);
 
   } catch (err) {
     console.error(err);
-    await message.reply('Something went wrong.');
+    await thread.send('Something went wrong and the summary could not be sent. Please try again or contact an admin.');
   }
 });
 
